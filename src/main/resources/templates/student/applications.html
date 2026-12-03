@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title>My Applications – IMS</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+</head>
+<body>
+<div class="layout">
+    <aside class="sidebar sidebar-student">
+        <div class="sidebar-brand"><i class="fas fa-briefcase"></i><span>InternshipMS</span></div>
+        <nav class="sidebar-nav">
+            <a th:href="@{/student/dashboard}" class="nav-item"><i class="fas fa-home"></i> Dashboard</a>
+            <a th:href="@{/student/jobs}" class="nav-item"><i class="fas fa-search"></i> Browse Internships</a>
+            <a th:href="@{/student/applications}" class="nav-item active"><i class="fas fa-file-alt"></i> My Applications</a>
+            <a th:href="@{/student/bookmarks}" class="nav-item"><i class="fas fa-bookmark"></i> Saved Jobs</a>
+            <a th:href="@{/student/notifications}" class="nav-item"><i class="fas fa-bell"></i> Notifications
+                <span th:if="${unreadCount > 0}" class="badge" th:text="${unreadCount}"></span></a>
+            <a th:href="@{/student/profile}" class="nav-item"><i class="fas fa-user"></i> Profile</a>
+        </nav>
+        <div class="sidebar-footer">
+            <a th:href="@{/auth/logout}" class="nav-item nav-logout"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        </div>
+    </aside>
+    <main class="main-content">
+        <header class="top-bar">
+            <div class="top-bar-left">
+                <h2>My Applications</h2>
+                <p class="text-muted" th:text="'Total: ' + ${applications.size()} + ' applications'"></p>
+            </div>
+        </header>
+        <div class="content-area">
+            <div th:if="${success}" class="alert alert-success"><i class="fas fa-check-circle"></i> <span th:text="${success}"></span></div>
+
+            <!-- Filter tabs -->
+            <div class="filter-tabs" id="filterTabs">
+                <button class="tab-btn active" onclick="filterTable('all')">All</button>
+                <button class="tab-btn" onclick="filterTable('APPLIED')">Applied</button>
+                <button class="tab-btn" onclick="filterTable('SHORTLISTED')">Shortlisted</button>
+                <button class="tab-btn" onclick="filterTable('UNDER_REVIEW')">Under Review</button>
+                <button class="tab-btn" onclick="filterTable('REJECTED')">Rejected</button>
+            </div>
+
+            <div th:if="${applications.empty}" class="empty-state card">
+                <i class="fas fa-inbox"></i>
+                <p>You haven't applied to any internships yet.</p>
+                <a th:href="@{/student/jobs}" class="btn btn-primary">Browse Internships</a>
+            </div>
+
+            <div class="card" th:unless="${applications.empty}">
+                <div class="card-body">
+                    <table class="table" id="applicationsTable">
+                        <thead>
+                            <tr>
+                                <th>Internship Title</th>
+                                <th>Company</th>
+                                <th>Location</th>
+                                <th>Stipend</th>
+                                <th>Applied Date</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="app : ${applications}" th:data-status="${app.status.name()}">
+                                <td>
+                                    <a th:href="@{/student/jobs/{id}(id=${app.job.id})}"
+                                       th:text="${app.job.title}" class="job-link"></a>
+                                </td>
+                                <td th:text="${app.job.employer.companyName ?: app.job.employer.name}"></td>
+                                <td th:text="${app.job.location}"></td>
+                                <td>₹<span th:text="${app.job.stipend}"></span></td>
+                                <td th:text="${#temporals.format(app.appliedDate, 'dd MMM yyyy')}"></td>
+                                <td>
+                                    <span th:class="'status-badge status-' + ${app.status.name().toLowerCase()}"
+                                          th:text="${app.status}"></span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+<script>
+function filterTable(status) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    event.target.classList.add('active');
+    const rows = document.querySelectorAll('#applicationsTable tbody tr');
+    rows.forEach(row => {
+        const rowStatus = row.getAttribute('data-status');
+        row.style.display = (status === 'all' || rowStatus === status) ? '' : 'none';
+    });
+}
+</script>
+</body>
+</html>

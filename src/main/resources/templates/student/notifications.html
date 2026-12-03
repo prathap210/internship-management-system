@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Notifications – IMS</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+</head>
+<body>
+<div class="layout">
+    <aside class="sidebar sidebar-student">
+        <div class="sidebar-brand"><i class="fas fa-briefcase"></i><span>InternshipMS</span></div>
+        <nav class="sidebar-nav">
+            <a th:href="@{/student/dashboard}" class="nav-item"><i class="fas fa-home"></i> Dashboard</a>
+            <a th:href="@{/student/jobs}" class="nav-item"><i class="fas fa-search"></i> Browse Internships</a>
+            <a th:href="@{/student/applications}" class="nav-item"><i class="fas fa-file-alt"></i> My Applications</a>
+            <a th:href="@{/student/bookmarks}" class="nav-item"><i class="fas fa-bookmark"></i> Saved Jobs</a>
+            <a th:href="@{/student/notifications}" class="nav-item active"><i class="fas fa-bell"></i> Notifications</a>
+            <a th:href="@{/student/profile}" class="nav-item"><i class="fas fa-user"></i> Profile</a>
+        </nav>
+        <div class="sidebar-footer">
+            <a th:href="@{/auth/logout}" class="nav-item nav-logout"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        </div>
+    </aside>
+    <main class="main-content">
+        <header class="top-bar">
+            <div class="top-bar-left"><h2>Notifications</h2></div>
+        </header>
+        <div class="content-area">
+            <div th:if="${notifications.empty}" class="empty-state card">
+                <i class="fas fa-bell-slash"></i>
+                <p>No notifications yet.</p>
+            </div>
+
+            <div class="card" th:unless="${notifications.empty}">
+                <div class="card-body">
+                    <div th:each="notif : ${notifications}"
+                         th:class="'notification-item ' + (${notif.status.name() == 'UNREAD'} ? 'notif-unread' : '')">
+                        <div class="notif-icon">
+                            <i class="fas fa-bell"></i>
+                        </div>
+                        <div class="notif-content">
+                            <p th:text="${notif.message}"></p>
+                            <small class="text-muted"
+                                   th:text="${#temporals.format(notif.createdAt, 'dd MMM yyyy HH:mm')}"></small>
+                        </div>
+                        <div class="notif-status">
+                            <span th:if="${notif.status.name() == 'UNREAD'}" class="badge-new">New</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+</body>
+</html>

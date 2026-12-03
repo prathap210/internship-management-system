@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Student Dashboard – IMS</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+<!-- Sidebar -->
+<div class="layout">
+    <aside class="sidebar sidebar-student">
+        <div class="sidebar-brand">
+            <i class="fas fa-briefcase"></i>
+            <span>InternshipMS</span>
+        </div>
+        <nav class="sidebar-nav">
+            <a th:href="@{/student/dashboard}" class="nav-item active">
+                <i class="fas fa-home"></i> Dashboard
+            </a>
+            <a th:href="@{/student/jobs}" class="nav-item">
+                <i class="fas fa-search"></i> Browse Internships
+            </a>
+            <a th:href="@{/student/applications}" class="nav-item">
+                <i class="fas fa-file-alt"></i> My Applications
+            </a>
+            <a th:href="@{/student/bookmarks}" class="nav-item">
+                <i class="fas fa-bookmark"></i> Saved Jobs
+            </a>
+            <a th:href="@{/student/notifications}" class="nav-item">
+                <i class="fas fa-bell"></i> Notifications
+                <span th:if="${unreadCount > 0}" class="badge" th:text="${unreadCount}"></span>
+            </a>
+            <a th:href="@{/student/profile}" class="nav-item">
+                <i class="fas fa-user"></i> Profile
+            </a>
+        </nav>
+        <div class="sidebar-footer">
+            <a th:href="@{/auth/logout}" class="nav-item nav-logout">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <header class="top-bar">
+            <div class="top-bar-left">
+                <h2>Dashboard</h2>
+                <p class="text-muted">Welcome back, <strong th:text="${student.name}"></strong>!</p>
+            </div>
+            <div class="top-bar-right">
+                <a th:href="@{/student/notifications}" class="notif-bell">
+                    <i class="fas fa-bell"></i>
+                    <span th:if="${unreadCount > 0}" class="badge" th:text="${unreadCount}"></span>
+                </a>
+                <div class="user-avatar">
+                    <i class="fas fa-user-circle"></i>
+                    <span th:text="${student.name}"></span>
+                </div>
+            </div>
+        </header>
+
+        <div class="content-area">
+            <!-- Flash messages -->
+            <div th:if="${success}" class="alert alert-success">
+                <i class="fas fa-check-circle"></i> <span th:text="${success}"></span>
+            </div>
+
+            <!-- Stats Cards -->
+            <div class="stats-grid">
+                <div class="stat-card stat-blue">
+                    <div class="stat-icon"><i class="fas fa-paper-plane"></i></div>
+                    <div class="stat-info">
+                        <h3 th:text="${totalApplications}">0</h3>
+                        <p>Total Applications</p>
+                    </div>
+                </div>
+                <div class="stat-card stat-green">
+                    <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+                    <div class="stat-info">
+                        <h3 th:text="${shortlisted}">0</h3>
+                        <p>Shortlisted</p>
+                    </div>
+                </div>
+                <div class="stat-card stat-orange">
+                    <div class="stat-icon"><i class="fas fa-clock"></i></div>
+                    <div class="stat-info">
+                        <h3 th:text="${applied}">0</h3>
+                        <p>Pending Review</p>
+                    </div>
+                </div>
+                <div class="stat-card stat-red">
+                    <div class="stat-icon"><i class="fas fa-times-circle"></i></div>
+                    <div class="stat-info">
+                        <h3 th:text="${rejected}">0</h3>
+                        <p>Rejected</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dashboard-grid">
+                <!-- Chart -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-chart-pie"></i> Application Status</h3>
+                    </div>
+                    <div class="card-body chart-container">
+                        <canvas id="statusChart" style="max-height:220px;"></canvas>
+                    </div>
+                </div>
+
+                <!-- Resume Status -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-file-pdf"></i> My Resume</h3>
+                    </div>
+                    <div class="card-body">
+                        <div th:if="${resume != null}" class="resume-info">
+                            <div class="resume-icon"><i class="fas fa-file-pdf"></i></div>
+                            <div>
+                                <p class="resume-name" th:text="${resume.fileName}">resume.pdf</p>
+                                <p class="text-muted small">Uploaded
+                                    <span th:text="${#temporals.format(resume.uploadedAt, 'dd MMM yyyy')}"></span>
+                                </p>
+                            </div>
+                            <div class="resume-actions">
+                                <a th:href="@{/resume/download/{id}(id=${resume.user.id})}"
+                                   class="btn btn-sm btn-outline">
+                                    <i class="fas fa-download"></i> Download
+                                </a>
+                            </div>
+                        </div>
+                        <div th:unless="${resume != null}" class="empty-state-sm">
+                            <i class="fas fa-upload"></i>
+                            <p>No resume uploaded yet</p>
+                            <a th:href="@{/student/profile}" class="btn btn-sm btn-primary">Upload Resume</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Applications -->
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h3><i class="fas fa-list"></i> Recent Applications</h3>
+                    <a th:href="@{/student/applications}" class="btn btn-sm btn-outline">View All</a>
+                </div>
+                <div class="card-body">
+                    <div th:if="${recentApplications.empty}" class="empty-state">
+                        <i class="fas fa-inbox"></i>
+                        <p>You haven't applied to any internships yet.</p>
+                        <a th:href="@{/student/jobs}" class="btn btn-primary">Browse Internships</a>
+                    </div>
+                    <table th:unless="${recentApplications.empty}" class="table">
+                        <thead>
+                            <tr>
+                                <th>Internship</th>
+                                <th>Company</th>
+                                <th>Location</th>
+                                <th>Applied On</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="app : ${recentApplications}">
+                                <td th:text="${app.job.title}"></td>
+                                <td th:text="${app.job.employer.companyName ?: app.job.employer.name}"></td>
+                                <td th:text="${app.job.location}"></td>
+                                <td th:text="${#temporals.format(app.appliedDate, 'dd MMM yyyy')}"></td>
+                                <td>
+                                    <span th:class="'status-badge status-' + ${app.status.name().toLowerCase()}"
+                                          th:text="${app.status}"></span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+const ctx = document.getElementById('statusChart').getContext('2d');
+new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+        labels: ['Applied', 'Shortlisted', 'Rejected'],
+        datasets: [{
+            data: [
+                /*[[${applied}]]*/ 0,
+                /*[[${shortlisted}]]*/ 0,
+                /*[[${rejected}]]*/ 0
+            ],
+            backgroundColor: ['#f59e0b', '#10b981', '#ef4444'],
+            borderWidth: 0
+        }]
+    },
+    options: {
+        responsive: true,
+        plugins: {
+            legend: { position: 'bottom' }
+        }
+    }
+});
+</script>
+</body>
+</html>

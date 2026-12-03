@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Saved Internships – IMS</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+</head>
+<body>
+<div class="layout">
+    <aside class="sidebar sidebar-student">
+        <div class="sidebar-brand"><i class="fas fa-briefcase"></i><span>InternshipMS</span></div>
+        <nav class="sidebar-nav">
+            <a th:href="@{/student/dashboard}" class="nav-item"><i class="fas fa-home"></i> Dashboard</a>
+            <a th:href="@{/student/jobs}" class="nav-item"><i class="fas fa-search"></i> Browse Internships</a>
+            <a th:href="@{/student/applications}" class="nav-item"><i class="fas fa-file-alt"></i> My Applications</a>
+            <a th:href="@{/student/bookmarks}" class="nav-item active"><i class="fas fa-bookmark"></i> Saved Jobs</a>
+            <a th:href="@{/student/notifications}" class="nav-item"><i class="fas fa-bell"></i> Notifications
+                <span th:if="${unreadCount > 0}" class="badge" th:text="${unreadCount}"></span></a>
+            <a th:href="@{/student/profile}" class="nav-item"><i class="fas fa-user"></i> Profile</a>
+        </nav>
+        <div class="sidebar-footer">
+            <a th:href="@{/auth/logout}" class="nav-item nav-logout"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        </div>
+    </aside>
+    <main class="main-content">
+        <header class="top-bar">
+            <div class="top-bar-left"><h2>Saved Internships</h2></div>
+        </header>
+        <div class="content-area">
+            <div th:if="${success}" class="alert alert-success"><span th:text="${success}"></span></div>
+
+            <div th:if="${bookmarks.empty}" class="empty-state card">
+                <i class="fas fa-bookmark"></i>
+                <p>No saved internships yet. Browse and bookmark your favorites!</p>
+                <a th:href="@{/student/jobs}" class="btn btn-primary">Browse Internships</a>
+            </div>
+
+            <div class="jobs-grid" th:unless="${bookmarks.empty}">
+                <div th:each="bm : ${bookmarks}" class="job-card">
+                    <div class="job-card-header">
+                        <div class="company-logo"><i class="fas fa-building"></i></div>
+                        <div class="job-type-badge" th:text="${bm.job.type}"></div>
+                    </div>
+                    <div class="job-card-body">
+                        <h3 class="job-title" th:text="${bm.job.title}"></h3>
+                        <p class="company-name" th:text="${bm.job.employer.companyName ?: bm.job.employer.name}"></p>
+                        <div class="job-meta">
+                            <span><i class="fas fa-map-marker-alt"></i> <span th:text="${bm.job.location}"></span></span>
+                            <span><i class="fas fa-rupee-sign"></i> ₹<span th:text="${bm.job.stipend}"></span></span>
+                        </div>
+                    </div>
+                    <div class="job-card-footer">
+                        <a th:href="@{/student/jobs/{id}(id=${bm.job.id})}" class="btn btn-primary btn-sm">View</a>
+                        <form th:action="@{/student/jobs/{id}/bookmark(id=${bm.job.id})}" method="post" style="display:inline">
+                            <button type="submit" class="btn btn-outline btn-sm">Remove</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+</body>
+</html>

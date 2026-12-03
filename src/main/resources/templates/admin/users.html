@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Manage Users – IMS Admin</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+</head>
+<body>
+<div class="layout">
+    <aside class="sidebar sidebar-admin">
+        <div class="sidebar-brand"><i class="fas fa-shield-alt"></i><span>Admin Panel</span></div>
+        <nav class="sidebar-nav">
+            <a th:href="@{/admin/dashboard}" class="nav-item"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+            <a th:href="@{/admin/users}" class="nav-item active"><i class="fas fa-users"></i> Manage Users</a>
+            <a th:href="@{/admin/jobs}" class="nav-item"><i class="fas fa-briefcase"></i> Manage Jobs</a>
+        </nav>
+        <div class="sidebar-footer">
+            <a th:href="@{/auth/logout}" class="nav-item nav-logout"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="top-bar">
+            <div class="top-bar-left"><h2>Manage Users</h2></div>
+        </header>
+
+        <div class="content-area">
+            <div th:if="${success}" class="alert alert-success"><i class="fas fa-check-circle"></i> <span th:text="${success}"></span></div>
+
+            <!-- Search box -->
+            <div class="search-box mb-3">
+                <input type="text" id="userSearch" class="form-control" placeholder="Search users by name or email..."
+                       style="max-width:350px;" onkeyup="searchUsers()"/>
+            </div>
+
+            <!-- Students Table -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h3><i class="fas fa-graduation-cap"></i> Students
+                        <span class="badge" th:text="${students.size()}"></span>
+                    </h3>
+                </div>
+                <div class="card-body">
+                    <table class="table searchable-table" id="studentsTable">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Phone</th>
+                                <th>Portfolio</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="u : ${students}">
+                                <td th:text="${u.name}"></td>
+                                <td th:text="${u.email}"></td>
+                                <td th:text="${u.phone ?: 'N/A'}"></td>
+                                <td>
+                                    <a th:if="${u.portfolioLink != null and !u.portfolioLink.isEmpty()}"
+                                       th:href="${u.portfolioLink}" target="_blank"
+                                       class="btn btn-sm btn-outline"><i class="fas fa-link"></i></a>
+                                    <span th:unless="${u.portfolioLink != null and !u.portfolioLink.isEmpty()}" class="text-muted">—</span>
+                                </td>
+                                <td>
+                                    <span th:class="${u.active ? 'status-active' : 'status-inactive'}"
+                                          th:text="${u.active ? 'Active' : 'Inactive'}"></span>
+                                </td>
+                                <td>
+                                    <form th:action="@{/admin/users/{id}/toggle(id=${u.id})}" method="post" style="display:inline">
+                                        <button type="submit"
+                                                th:class="${u.active ? 'btn btn-sm btn-danger' : 'btn btn-sm btn-success'}">
+                                            <i th:class="${u.active ? 'fas fa-ban' : 'fas fa-check'}"></i>
+                                            <span th:text="${u.active ? 'Deactivate' : 'Activate'}"></span>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Employers Table -->
+            <div class="card">
+                <div class="card-header">
+                    <h3><i class="fas fa-building"></i> Employers
+                        <span class="badge" th:text="${employers.size()}"></span>
+                    </h3>
+                </div>
+                <div class="card-body">
+                    <table class="table searchable-table" id="employersTable">
+                        <thead>
+                            <tr>
+                                <th>Contact Name</th>
+                                <th>Email</th>
+                                <th>Company</th>
+                                <th>Website</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="u : ${employers}">
+                                <td th:text="${u.name}"></td>
+                                <td th:text="${u.email}"></td>
+                                <td th:text="${u.companyName ?: '—'}"></td>
+                                <td>
+                                    <a th:if="${u.companyWebsite != null and !u.companyWebsite.isEmpty()}"
+                                       th:href="${u.companyWebsite}" target="_blank"
+                                       class="btn btn-sm btn-outline"><i class="fas fa-globe"></i></a>
+                                    <span th:unless="${u.companyWebsite != null and !u.companyWebsite.isEmpty()}" class="text-muted">—</span>
+                                </td>
+                                <td>
+                                    <span th:class="${u.active ? 'status-active' : 'status-inactive'}"
+                                          th:text="${u.active ? 'Active' : 'Inactive'}"></span>
+                                </td>
+                                <td>
+                                    <form th:action="@{/admin/users/{id}/toggle(id=${u.id})}" method="post" style="display:inline">
+                                        <button type="submit"
+                                                th:class="${u.active ? 'btn btn-sm btn-danger' : 'btn btn-sm btn-success'}">
+                                            <i th:class="${u.active ? 'fas fa-ban' : 'fas fa-check'}"></i>
+                                            <span th:text="${u.active ? 'Deactivate' : 'Activate'}"></span>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+<script>
+function searchUsers() {
+    const filter = document.getElementById('userSearch').value.toLowerCase();
+    document.querySelectorAll('.searchable-table tbody tr').forEach(row => {
+        row.style.display = row.textContent.toLowerCase().includes(filter) ? '' : 'none';
+    });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Browse Internships – IMS</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+</head>
+<body>
+<div class="layout">
+    <aside class="sidebar sidebar-student">
+        <div class="sidebar-brand"><i class="fas fa-briefcase"></i><span>InternshipMS</span></div>
+        <nav class="sidebar-nav">
+            <a th:href="@{/student/dashboard}" class="nav-item"><i class="fas fa-home"></i> Dashboard</a>
+            <a th:href="@{/student/jobs}" class="nav-item active"><i class="fas fa-search"></i> Browse Internships</a>
+            <a th:href="@{/student/applications}" class="nav-item"><i class="fas fa-file-alt"></i> My Applications</a>
+            <a th:href="@{/student/bookmarks}" class="nav-item"><i class="fas fa-bookmark"></i> Saved Jobs</a>
+            <a th:href="@{/student/notifications}" class="nav-item">
+                <i class="fas fa-bell"></i> Notifications
+                <span th:if="${unreadCount > 0}" class="badge" th:text="${unreadCount}"></span>
+            </a>
+            <a th:href="@{/student/profile}" class="nav-item"><i class="fas fa-user"></i> Profile</a>
+        </nav>
+        <div class="sidebar-footer">
+            <a th:href="@{/auth/logout}" class="nav-item nav-logout"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="top-bar">
+            <div class="top-bar-left">
+                <h2>Browse Internships</h2>
+                <p class="text-muted" th:text="'Found ' + ${jobs.size()} + ' opportunities'"></p>
+            </div>
+        </header>
+
+        <div class="content-area">
+            <!-- Search & Filters -->
+            <div class="card filter-card">
+                <form th:action="@{/student/jobs}" method="get" th:object="${searchDto}" id="filterForm">
+                    <div class="filter-grid">
+                        <div class="form-group">
+                            <label><i class="fas fa-search"></i> Keyword</label>
+                            <input type="text" th:field="*{keyword}" class="form-control"
+                                   placeholder="Title, description..." oninput="debounceSubmit()"/>
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-map-marker-alt"></i> Location</label>
+                            <input type="text" th:field="*{location}" class="form-control"
+                                   placeholder="City or Remote" oninput="debounceSubmit()"/>
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-laptop-code"></i> Skills</label>
+                            <input type="text" th:field="*{skills}" class="form-control"
+                                   placeholder="e.g. Java, Python" oninput="debounceSubmit()"/>
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-tag"></i> Type</label>
+                            <select th:field="*{type}" class="form-control" onchange="this.form.submit()">
+                                <option value="">All Types</option>
+                                <option th:each="t : ${jobTypes}" th:value="${t}" th:text="${t}"></option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-rupee-sign"></i> Min Stipend (₹)</label>
+                            <input type="number" th:field="*{minStipend}" class="form-control"
+                                   placeholder="0" oninput="debounceSubmit()"/>
+                        </div>
+                        <div class="form-group">
+                            <label><i class="fas fa-clock"></i> Duration</label>
+                            <input type="text" th:field="*{duration}" class="form-control"
+                                   placeholder="e.g. 3 months" oninput="debounceSubmit()"/>
+                        </div>
+                    </div>
+                    <div class="filter-actions">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-search"></i> Search
+                        </button>
+                        <a th:href="@{/student/jobs}" class="btn btn-outline">
+                            <i class="fas fa-times"></i> Clear Filters
+                        </a>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Job Cards -->
+            <div th:if="${jobs.empty}" class="empty-state card">
+                <i class="fas fa-search"></i>
+                <p>No internships found matching your criteria.</p>
+                <a th:href="@{/student/jobs}" class="btn btn-primary">Clear Filters</a>
+            </div>
+
+            <div class="jobs-grid" th:unless="${jobs.empty}">
+                <div th:each="job : ${jobs}" class="job-card">
+                    <div class="job-card-header">
+                        <div class="company-logo">
+                            <i class="fas fa-building"></i>
+                        </div>
+                        <div class="job-type-badge" th:text="${job.type}"></div>
+                    </div>
+                    <div class="job-card-body">
+                        <h3 class="job-title" th:text="${job.title}"></h3>
+                        <p class="company-name"
+                           th:text="${job.employer.companyName ?: job.employer.name}"></p>
+                        <div class="job-meta">
+                            <span><i class="fas fa-map-marker-alt"></i> <span th:text="${job.location}"></span></span>
+                            <span><i class="fas fa-clock"></i> <span th:text="${job.duration}"></span></span>
+                            <span><i class="fas fa-rupee-sign"></i>
+                                <span th:text="${job.stipend != null ? '₹' + job.stipend + '/month' : 'Unpaid'}"></span>
+                            </span>
+                        </div>
+                        <div class="skills-tags">
+                            <span th:each="skill : ${#strings.arraySplit(job.skills, ',')}"
+                                  class="skill-tag" th:text="${#strings.trim(skill)}"></span>
+                        </div>
+                    </div>
+                    <div class="job-card-footer">
+                        <span class="post-date text-muted small">
+                            <i class="fas fa-calendar"></i>
+                            <span th:text="${#temporals.format(job.postedAt, 'dd MMM yyyy')}"></span>
+                        </span>
+                        <a th:href="@{/student/jobs/{id}(id=${job.id})}"
+                           class="btn btn-primary btn-sm">View Details</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+let debounceTimer;
+function debounceSubmit() {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => {
+        document.getElementById('filterForm').submit();
+    }, 700);
+}
+</script>
+</body>
+</html>

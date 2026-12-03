@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Applicants – IMS</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+</head>
+<body>
+<div class="layout">
+    <aside class="sidebar sidebar-employer">
+        <div class="sidebar-brand"><i class="fas fa-briefcase"></i><span>InternshipMS</span></div>
+        <nav class="sidebar-nav">
+            <a th:href="@{/employer/dashboard}" class="nav-item"><i class="fas fa-home"></i> Dashboard</a>
+            <a th:href="@{/employer/jobs}" class="nav-item active"><i class="fas fa-list"></i> My Postings</a>
+            <a th:href="@{/employer/jobs/new}" class="nav-item"><i class="fas fa-plus-circle"></i> Post Internship</a>
+            <a th:href="@{/employer/profile}" class="nav-item"><i class="fas fa-building"></i> Company Profile</a>
+        </nav>
+        <div class="sidebar-footer">
+            <a th:href="@{/auth/logout}" class="nav-item nav-logout"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="top-bar">
+            <div class="top-bar-left">
+                <a th:href="@{/employer/jobs}" class="btn btn-outline btn-sm"><i class="fas fa-arrow-left"></i> Back to Postings</a>
+                <h2 style="margin-top:8px;">Applicants for: <span th:text="${job.title}" style="color:var(--primary)"></span></h2>
+                <p class="text-muted" th:text="'Total: ' + ${applications.size()} + ' applicants'"></p>
+            </div>
+        </header>
+
+        <div class="content-area">
+            <div th:if="${success}" class="alert alert-success"><i class="fas fa-check-circle"></i> <span th:text="${success}"></span></div>
+
+            <div th:if="${applications.empty}" class="empty-state card">
+                <i class="fas fa-users"></i>
+                <p>No applications received yet for this internship.</p>
+            </div>
+
+            <div class="card" th:unless="${applications.empty}">
+                <div class="card-body">
+                    <table class="table" id="applicantsTable">
+                        <thead>
+                            <tr>
+                                <th>Applicant</th>
+                                <th>Email</th>
+                                <th>Portfolio</th>
+                                <th>Resume</th>
+                                <th>Applied Date</th>
+                                <th>Cover Letter</th>
+                                <th>Current Status</th>
+                                <th>Update Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="app : ${applications}">
+                                <td>
+                                    <div class="applicant-cell">
+                                        <div class="mini-avatar"><i class="fas fa-user"></i></div>
+                                        <span th:text="${app.student.name}"></span>
+                                    </div>
+                                </td>
+                                <td th:text="${app.student.email}"></td>
+                                <td>
+                                    <a th:if="${app.student.portfolioLink != null and !app.student.portfolioLink.isEmpty()}"
+                                       th:href="${app.student.portfolioLink}" target="_blank"
+                                       class="btn btn-sm btn-outline">
+                                        <i class="fas fa-link"></i> View
+                                    </a>
+                                    <span th:unless="${app.student.portfolioLink != null and !app.student.portfolioLink.isEmpty()}"
+                                          class="text-muted">N/A</span>
+                                </td>
+                                <td>
+                                    <a th:href="@{/resume/download/{id}(id=${app.student.id})}"
+                                       class="btn btn-sm btn-outline">
+                                        <i class="fas fa-download"></i> Resume
+                                    </a>
+                                </td>
+                                <td th:text="${#temporals.format(app.appliedDate, 'dd MMM yyyy')}"></td>
+                                <td>
+                                    <button th:if="${app.coverLetter != null and !app.coverLetter.isEmpty()}"
+                                            class="btn btn-sm btn-outline"
+                                            th:onclick="'showCoverLetter(\'' + ${#strings.escapeXml(app.coverLetter)} + '\')'">
+                                        <i class="fas fa-eye"></i> View
+                                    </button>
+                                    <span th:unless="${app.coverLetter != null and !app.coverLetter.isEmpty()}"
+                                          class="text-muted">None</span>
+                                </td>
+                                <td>
+                                    <span th:class="'status-badge status-' + ${app.status.name().toLowerCase()}"
+                                          th:text="${app.status}"></span>
+                                </td>
+                                <td>
+                                    <form th:action="@{/employer/applications/{id}/status(id=${app.id})}"
+                                          method="post" class="inline-form">
+                                        <input type="hidden" name="jobId" th:value="${job.id}"/>
+                                        <select name="status" class="form-control form-control-sm">
+                                            <option th:each="s : ${statuses}"
+                                                    th:value="${s}" th:text="${s}"
+                                                    th:selected="${s == app.status}"></option>
+                                        </select>
+                                        <button type="submit" class="btn btn-primary btn-sm mt-1">
+                                            <i class="fas fa-save"></i> Update
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<!-- Cover Letter Modal -->
+<div id="coverLetterModal" class="modal" style="display:none;">
+    <div class="modal-backdrop" onclick="hideCoverLetter()"></div>
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Cover Letter</h3>
+            <button class="modal-close" onclick="hideCoverLetter()">×</button>
+        </div>
+        <div class="modal-body">
+            <p id="coverLetterText" style="white-space:pre-wrap; line-height:1.8;"></p>
+        </div>
+    </div>
+</div>
+
+<script>
+function showCoverLetter(text) {
+    document.getElementById('coverLetterText').textContent = text;
+    document.getElementById('coverLetterModal').style.display = 'flex';
+}
+function hideCoverLetter() {
+    document.getElementById('coverLetterModal').style.display = 'none';
+}
+</script>
+</body>
+</html>

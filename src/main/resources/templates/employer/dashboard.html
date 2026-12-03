@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Employer Dashboard – IMS</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div class="layout">
+    <aside class="sidebar sidebar-employer">
+        <div class="sidebar-brand"><i class="fas fa-briefcase"></i><span>InternshipMS</span></div>
+        <nav class="sidebar-nav">
+            <a th:href="@{/employer/dashboard}" class="nav-item active"><i class="fas fa-home"></i> Dashboard</a>
+            <a th:href="@{/employer/jobs}" class="nav-item"><i class="fas fa-list"></i> My Postings</a>
+            <a th:href="@{/employer/jobs/new}" class="nav-item"><i class="fas fa-plus-circle"></i> Post Internship</a>
+            <a th:href="@{/employer/profile}" class="nav-item"><i class="fas fa-building"></i> Company Profile</a>
+        </nav>
+        <div class="sidebar-footer">
+            <a th:href="@{/auth/logout}" class="nav-item nav-logout"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="top-bar">
+            <div class="top-bar-left">
+                <h2>Employer Dashboard</h2>
+                <p class="text-muted">Welcome, <strong th:text="${employer.companyName ?: employer.name}"></strong></p>
+            </div>
+            <div class="top-bar-right">
+                <a th:href="@{/employer/jobs/new}" class="btn btn-primary btn-sm">
+                    <i class="fas fa-plus"></i> Post Internship
+                </a>
+            </div>
+        </header>
+
+        <div class="content-area">
+            <div th:if="${success}" class="alert alert-success"><i class="fas fa-check-circle"></i> <span th:text="${success}"></span></div>
+
+            <!-- Stats -->
+            <div class="stats-grid">
+                <div class="stat-card stat-blue">
+                    <div class="stat-icon"><i class="fas fa-briefcase"></i></div>
+                    <div class="stat-info">
+                        <h3 th:text="${totalJobs}">0</h3>
+                        <p>Active Postings</p>
+                    </div>
+                </div>
+                <div class="stat-card stat-green">
+                    <div class="stat-icon"><i class="fas fa-users"></i></div>
+                    <div class="stat-info">
+                        <h3 th:text="${totalApplicants}">0</h3>
+                        <p>Total Applicants</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dashboard-grid">
+                <!-- Recent Jobs -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-briefcase"></i> Recent Postings</h3>
+                        <a th:href="@{/employer/jobs}" class="btn btn-sm btn-outline">View All</a>
+                    </div>
+                    <div class="card-body">
+                        <div th:if="${recentJobs.empty}" class="empty-state-sm">
+                            <p>No postings yet.</p>
+                            <a th:href="@{/employer/jobs/new}" class="btn btn-primary btn-sm">Post Now</a>
+                        </div>
+                        <div th:each="job : ${recentJobs}" class="employer-job-item">
+                            <div class="employer-job-info">
+                                <h4 th:text="${job.title}"></h4>
+                                <span class="text-muted small"><i class="fas fa-map-marker-alt"></i> <span th:text="${job.location}"></span></span>
+                                <span class="meta-tag" th:text="${job.type}"></span>
+                            </div>
+                            <div class="employer-job-actions">
+                                <a th:href="@{/employer/jobs/{id}/applicants(id=${job.id})}"
+                                   class="btn btn-sm btn-outline">
+                                    <i class="fas fa-users"></i> Applicants
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Applications -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3><i class="fas fa-file-alt"></i> Recent Applications</h3>
+                    </div>
+                    <div class="card-body">
+                        <div th:if="${recentApplications.empty}" class="empty-state-sm">
+                            <p>No applications received yet.</p>
+                        </div>
+                        <div th:each="app : ${recentApplications}" class="application-item">
+                            <div class="applicant-info">
+                                <div class="applicant-avatar"><i class="fas fa-user-circle"></i></div>
+                                <div>
+                                    <p class="applicant-name" th:text="${app.student.name}"></p>
+                                    <p class="text-muted small" th:text="${app.job.title}"></p>
+                                </div>
+                            </div>
+                            <span th:class="'status-badge status-' + ${app.status.name().toLowerCase()}"
+                                  th:text="${app.status}"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+</body>
+</html>

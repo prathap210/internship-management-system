@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <title>My Postings – IMS</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+</head>
+<body>
+<div class="layout">
+    <aside class="sidebar sidebar-employer">
+        <div class="sidebar-brand"><i class="fas fa-briefcase"></i><span>InternshipMS</span></div>
+        <nav class="sidebar-nav">
+            <a th:href="@{/employer/dashboard}" class="nav-item"><i class="fas fa-home"></i> Dashboard</a>
+            <a th:href="@{/employer/jobs}" class="nav-item active"><i class="fas fa-list"></i> My Postings</a>
+            <a th:href="@{/employer/jobs/new}" class="nav-item"><i class="fas fa-plus-circle"></i> Post Internship</a>
+            <a th:href="@{/employer/profile}" class="nav-item"><i class="fas fa-building"></i> Company Profile</a>
+        </nav>
+        <div class="sidebar-footer">
+            <a th:href="@{/auth/logout}" class="nav-item nav-logout"><i class="fas fa-sign-out-alt"></i> Logout</a>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="top-bar">
+            <div class="top-bar-left">
+                <h2>My Internship Postings</h2>
+                <p class="text-muted" th:text="'Total: ' + ${jobs.size()} + ' active postings'"></p>
+            </div>
+            <div class="top-bar-right">
+                <a th:href="@{/employer/jobs/new}" class="btn btn-primary">
+                    <i class="fas fa-plus"></i> Post New Internship
+                </a>
+            </div>
+        </header>
+
+        <div class="content-area">
+            <div th:if="${success}" class="alert alert-success"><i class="fas fa-check-circle"></i> <span th:text="${success}"></span></div>
+
+            <div th:if="${jobs.empty}" class="empty-state card">
+                <i class="fas fa-briefcase"></i>
+                <p>No internship postings yet. Create your first posting!</p>
+                <a th:href="@{/employer/jobs/new}" class="btn btn-primary">Post Internship</a>
+            </div>
+
+            <div class="card" th:unless="${jobs.empty}">
+                <div class="card-body">
+                    <table class="table" id="jobsTable">
+                        <thead>
+                            <tr>
+                                <th>Title</th>
+                                <th>Location</th>
+                                <th>Type</th>
+                                <th>Stipend</th>
+                                <th>Duration</th>
+                                <th>Posted</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="job : ${jobs}">
+                                <td><strong th:text="${job.title}"></strong></td>
+                                <td th:text="${job.location}"></td>
+                                <td><span class="type-badge" th:text="${job.type}"></span></td>
+                                <td>₹<span th:text="${job.stipend}"></span></td>
+                                <td th:text="${job.duration}"></td>
+                                <td th:text="${#temporals.format(job.postedAt, 'dd MMM yyyy')}"></td>
+                                <td class="action-btns">
+                                    <a th:href="@{/employer/jobs/{id}/applicants(id=${job.id})}"
+                                       class="btn btn-sm btn-outline" title="View Applicants">
+                                        <i class="fas fa-users"></i>
+                                    </a>
+                                    <a th:href="@{/employer/jobs/{id}/edit(id=${job.id})}"
+                                       class="btn btn-sm btn-warning" title="Edit">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    <form th:action="@{/employer/jobs/{id}/delete(id=${job.id})}"
+                                          method="post" style="display:inline"
+                                          onsubmit="return confirm('Delete this posting?')">
+                                        <button type="submit" class="btn btn-sm btn-danger" title="Delete">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+<script>
+// Simple table search
+document.addEventListener('DOMContentLoaded', function() {
+    const table = document.getElementById('jobsTable');
+    if (!table) return;
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.placeholder = 'Search postings...';
+    input.className = 'form-control mb-3';
+    input.style.maxWidth = '300px';
+    table.parentElement.insertBefore(input, table);
+    input.addEventListener('keyup', function() {
+        const filter = this.value.toLowerCase();
+        table.querySelectorAll('tbody tr').forEach(row => {
+            row.style.display = row.textContent.toLowerCase().includes(filter) ? '' : 'none';
+        });
+    });
+});
+</script>
+</body>
+</html>
